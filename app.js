@@ -290,7 +290,7 @@ function flash(el, type) {
 // ── PWA / SERVICE WORKER ─────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () =>
-    navigator.serviceWorker.register('/sw.js')
+    navigator.serviceWorker.register('./sw.js')
       .then(() => appendLog('info', 'PWA service worker registered.'))
       .catch(err => appendLog('warn', `SW registration failed: ${err.message}`))
   );

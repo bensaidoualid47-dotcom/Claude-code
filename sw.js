@@ -1,6 +1,6 @@
 // Service Worker – VoltHacking PWA
 const CACHE_NAME = 'volthacking-v1';
-const ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/ble-driver.js', '/protocol.js', '/manifest.json'];
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './ble-driver.js', './protocol.js', './manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));
