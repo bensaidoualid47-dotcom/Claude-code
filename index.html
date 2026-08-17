@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="VoltHacking v1.0 – BLE Diagnostics Console for electric scooters" />
+  <meta name="theme-color" content="#f1a823" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VoltHacking" />
+
+  <title>VoltHacking v1.0</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+
+  <!-- Web Bluetooth requires HTTPS or localhost (no polyfill needed) -->
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║           HEADER / BRANDING              ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<header class="header">
+  <div class="header-logo" aria-hidden="true">
+    <!-- Bolt / Lightning icon -->
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f1a823" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+    </svg>
+  </div>
+  <span class="header-title">VOLTHACKING v1.0</span>
+  <span class="header-subtitle">Bluetooth Diagnostics Console</span>
+  <span class="status-badge" id="statusBadge">OFFLINE</span>
+</header>
+
+<main class="app-shell" role="main">
+
+  <!-- ── SCAN / CONNECT BUTTON ─────────────────────────────────────────── -->
+  <button id="scanBtn" class="scan-btn" aria-label="Scan for Bluetooth scooter">
+    <!-- Bluetooth icon -->
+    <span id="bleIndicator" class="ble-dot" aria-hidden="true"></span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>
+    </svg>
+    <span id="scanBtnLabel">Bluetooth Refresh</span>
+  </button>
+
+  <!-- ── VEHICLE CARD ───────────────────────────────────────────────────── -->
+  <section class="card" aria-label="Connected device">
+    <div class="card-label">VÉHICULE CONNECTÉ</div>
+    <div class="device-row">
+      <div class="device-info">
+        <div class="device-name" id="deviceName">—</div>
+        <div class="device-sub">Navee ST3 Pro · BLE 5.0</div>
+      </div>
+      <div class="rssi-block" aria-label="Signal strength">
+        <span class="rssi-value" id="rssiValue">— dBm</span>
+        <div class="rssi-track" role="progressbar" aria-label="RSSI signal bar">
+          <div class="rssi-fill" id="rssiBar"></div>
+        </div>
+      </div>
+    </div>
+    <div class="sync-row">
+      <div class="sync-dot" id="syncDot" aria-hidden="true"></div>
+      <span class="sync-label" id="syncLabel">NOT SYNCED</span>
+    </div>
+  </section>
+
+  <!-- ── MODULE SETTINGS ───────────────────────────────────────────────── -->
+  <section class="card" aria-label="Module settings">
+    <div class="card-label">MODULE SETTINGS</div>
+
+    <!-- Zero Start -->
+    <div class="setting-row">
+      <div class="setting-header">
+        <span class="setting-name">Zero Start</span>
+        <span class="setting-value" id="zeroDisplay">OFF</span>
+      </div>
+      <p class="setting-desc">
+        Démarrage depuis l'arrêt complet. 0 = désactivé (poussée requise ≥4 km/h).
+        1–5 km/h = le moteur s'engage dès cette vitesse-seuil.
+      </p>
+      <div class="slider-wrap">
+        <input type="range" id="zeroSlider"
+               min="0" max="5" step="1" value="0"
+               aria-label="Zero-start threshold in km/h" />
+        <div class="slider-labels">
+          <span>OFF</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5 km/h</span>
+        </div>
+        <button id="zeroApplyBtn" class="apply-btn" disabled>▶ APPLIQUER ZERO START</button>
+      </div>
+    </div>
+
+    <!-- Top Speed -->
+    <div class="setting-row">
+      <div class="setting-header">
+        <span class="setting-name">Vitesse Max</span>
+        <span class="setting-value"><span id="speedDisplay">25</span> km/h</span>
+      </div>
+      <p class="setting-desc">
+        Limite de vitesse envoyée au contrôleur ESC. Plage : 25 à 45 km/h.
+        ⚠ Vérifier la réglementation locale avant modification.
+      </p>
+      <div class="slider-wrap">
+        <input type="range" id="speedSlider"
+               min="25" max="45" step="1" value="25"
+               aria-label="Target top speed in km/h" />
+        <div class="slider-labels">
+          <span>25 km/h</span><span>30</span><span>35</span><span>40</span><span>45 km/h</span>
+        </div>
+        <button id="speedApplyBtn" class="apply-btn" disabled>▶ APPLIQUER VITESSE</button>
+      </div>
+    </div>
+
+    <!-- Police Mode -->
+    <div class="setting-row">
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-title">Police Mode</div>
+          <div class="toggle-desc">
+            Rétablit instantanément les paramètres d'usine : 25 km/h + zéro-start OFF.
+            Utile lors d'un contrôle ou pour prêter la trottinette.
+          </div>
+        </div>
+        <label class="switch" aria-label="Police mode toggle">
+          <input type="checkbox" id="policeToggle" disabled />
+          <span class="switch-track"></span>
+        </label>
+      </div>
+      <div class="police-status" id="policeStatus">DÉSACTIVÉ</div>
+    </div>
+  </section>
+
+  <!-- ── CUSTOM TUNING COMBOS ───────────────────────────────────────────── -->
+  <section class="card" aria-label="Custom tuning button combos">
+    <div class="card-label">CUSTOM TUNING BUTTON</div>
+    <p class="setting-desc" style="margin-bottom:14px">
+      Armez une combinaison de touches physiques sur le guidon pour déclencher
+      un changement de mode depuis le scooter lui-même (sans app).
+    </p>
+
+    <div class="combo-grid">
+      <button class="combo-btn" data-combo="brake5" data-label="5× Frein"
+              aria-label="5x Brake combo" aria-pressed="false">
+        <span class="combo-icon">🛑</span>
+        <span class="combo-label">5× FREIN</span>
+      </button>
+      <button class="combo-btn" data-combo="throttle5" data-label="5× Gâchette"
+              aria-label="5x Throttle combo" aria-pressed="false">
+        <span class="combo-icon">⚡</span>
+        <span class="combo-label">5× GÂCHETTE</span>
+      </button>
+      <button class="combo-btn" data-combo="lbrake2" data-label="2× Frein Gauche"
+              aria-label="2x Left Brake combo" aria-pressed="false">
+        <span class="combo-icon">◀🛑</span>
+        <span class="combo-label">2× FREIN GAUCHE</span>
+      </button>
+      <button class="combo-btn" data-combo="rbrake2" data-label="2× Frein Droit"
+              aria-label="2x Right Brake combo" aria-pressed="false">
+        <span class="combo-icon">🛑▶</span>
+        <span class="combo-label">2× FREIN DROIT</span>
+      </button>
+    </div>
+
+    <button id="comboFireBtn" class="combo-fire-btn" disabled>
+      SELECT A COMBO
+    </button>
+  </section>
+
+  <!-- ── HEX / RAW LOG CONSOLE ─────────────────────────────────────────── -->
+  <div class="hex-panel" role="region" aria-label="BLE raw packet log">
+    <div class="hex-toolbar">
+      <span class="hex-title">⬡ RAW HEX VIEWER</span>
+      <div class="hex-actions">
+        <button class="hex-btn" id="hexLogClear" aria-label="Clear log">CLR</button>
+        <button class="hex-btn" id="hexLogToggle" aria-label="Expand log">▼ Expand</button>
+      </div>
+    </div>
+    <div class="hex-log" id="hexLog" role="log" aria-live="polite" aria-relevant="additions"></div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  VoltHacking v1.0 · Web Bluetooth PWA · Use responsibly · ©2025
+</footer>
+
+<!-- ES Modules: app.js → ble-driver.js → protocol.js -->
+<script type="module" src="/app.js"></script>
+</body>
+</html>
